@@ -262,3 +262,8 @@ Corrección de la vista Avance por Departamento: Torre B, Piso 7 ahora incluye d
 - SOLO el Excel recuperado descargado convierte las partidas y "% Avance Real Depto" a texto visible, por ejemplo `85%`.
 - Se agregó compatibilidad para volver a leer/importar porcentajes escritos como texto con `%`.
 - No modifica los avances almacenados en Supabase.
+
+## v57 - Corrección autoguardado NaN
+- Corrige `Out of range float values are not JSON compliant: nan`.
+- NaN, None y vacío se convierten a 0.0 antes de Supabase.
+- Protección aplicada a FASE1–FASE4.

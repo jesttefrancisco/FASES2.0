@@ -1,3 +1,4 @@
+import math
 
 import streamlit as st
 import pandas as pd
@@ -195,7 +196,22 @@ def db_weekly_detail_snapshot(snapshot_date=None, username=None):
     except Exception as e:
         return False, str(e)
 
+def _safe_percent_json(value):
+    try:
+        if value is None: return 0.0
+        if isinstance(value, str):
+            s=value.strip().replace(",", ".")
+            if not s: return 0.0
+            if s.endswith("%"): s=s[:-1].strip()
+            value=float(s)
+        else: value=float(value)
+        if not math.isfinite(value): return 0.0
+        return float(max(0.0, min(100.0, value)))
+    except Exception:
+        return 0.0
+
 def db_upsert_phase_update(phase, excel_row, activity, percent, username):
+    percent = _safe_percent_json(percent)
     """Guarda una celda en Supabase y confirma que quedó persistida."""
     client = get_supabase()
     if client is None:
@@ -204,7 +220,7 @@ def db_upsert_phase_update(phase, excel_row, activity, percent, username):
         "phase": str(phase),
         "excel_row": int(excel_row),
         "activity": str(activity),
-        "percent": float(percent),
+        "percent": _safe_percent_json(percent),
         "updated_by": str(username),
         "updated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
     }
