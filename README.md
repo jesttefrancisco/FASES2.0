@@ -267,3 +267,7 @@ Corrección de la vista Avance por Departamento: Torre B, Piso 7 ahora incluye d
 - Corrige `Out of range float values are not JSON compliant: nan`.
 - NaN, None y vacío se convierten a 0.0 antes de Supabase.
 - Protección aplicada a FASE1–FASE4.
+
+## v58 - Sincronización de versión interna
+- Alinea `APP_VERSION` con la versión del paquete para que Streamlit renueve la plantilla local al desplegar esta versión.
+- No cambia ni elimina registros de Supabase.

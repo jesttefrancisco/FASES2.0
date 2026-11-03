@@ -527,7 +527,7 @@ div[data-testid="stDataFrame"] {font-size:12px;}
 </style>
 """, unsafe_allow_html=True)
 
-APP_VERSION = "v46"
+APP_VERSION = "v58"
 
 # Al cambiar de versión, reemplazar cualquier copia temporal antigua por
 # la plantilla depurada incluida en esta versión. Los avances reales se
