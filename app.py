@@ -474,6 +474,9 @@ def db_register_weekly(summaries, general, username):
         client.table("weekly_history").upsert(
             payload, on_conflict="update_date"
         ).execute()
+        # Actualizar inmediatamente las lecturas del nuevo corte oficial.
+        db_weekly_history.clear()
+        db_latest_weekly_snapshot.clear()
         snap_ok, snap_msg = db_weekly_detail_snapshot(date_value, username)
         extra = f" Snapshot detallado: {snap_msg}" if snap_ok else ""
         return True, f"Actualización semanal guardada en línea: {date_value}." + extra
@@ -527,7 +530,8 @@ div[data-testid="stDataFrame"] {font-size:12px;}
 </style>
 """, unsafe_allow_html=True)
 
-APP_VERSION = "v58"
+APP_VERSION = "v58"  # Versión de plantilla: no reiniciar la sesión por un informe nuevo.
+REPORT_VERSION = "v59"
 
 # Al cambiar de versión, reemplazar cualquier copia temporal antigua por
 # la plantilla depurada incluida en esta versión. Los avances reales se
@@ -1663,6 +1667,7 @@ with st.sidebar:
         menu_options = [
             "📊 Dashboard",
             "📆 Comparación semanal",
+            "📅 Proyección de término",
             "📈 Gráficos por fase",
             "📅 Carta Gantt",
             "🧱 Actualizar avances",
@@ -1684,6 +1689,7 @@ with st.sidebar:
         menu_options = [
             "📊 Dashboard",
             "📆 Comparación semanal",
+            "📅 Proyección de término",
             "📈 Gráficos por fase",
             "📅 Carta Gantt",
             "🏢 Fases completas",
@@ -1716,7 +1722,7 @@ with hlogo:
 with htitle:
     st.markdown('<div class="sf-title">CONTROL FASES SAN FRANCISCO 211</div>', unsafe_allow_html=True)
 st.markdown(
-    f'<div class="sf-sub">Panel de control profesional · v51 navegación rápida con caché persistente · {datetime.now().strftime("%d-%m-%Y %H:%M")}</div>',
+    f'<div class="sf-sub">Panel de control profesional · {REPORT_VERSION} · proyección de término · {datetime.now().strftime("%d-%m-%Y %H:%M")}</div>',
     unsafe_allow_html=True,
 )
 
@@ -2102,6 +2108,21 @@ elif page == "📆 Comparación semanal":
         st.success(
             f"Historial disponible: {len(hist)} actualización(es) registrada(s)."
         )
+
+elif page == "📅 Proyección de término":
+    # Informe exclusivamente de lectura: misma tabla de cortes semanales oficial.
+    # Se consulta al abrir la página para evitar un informe obsoleto por caché.
+    if current_role() not in ("Administrador", "Visor"):
+        st.error("Tu perfil no tiene acceso al historial general.")
+        st.stop()
+    from proyeccion_termino import render_projection_report
+    st.session_state.pop("weekly_history_read_error", None)
+    _projection_rows = _db_select_all("weekly_history", select="update_date,general,fase1,fase2,fase3,fase4", order_by="update_date")
+    _projection_error = st.session_state.get("weekly_history_read_error")
+    if not db_ready() or _projection_error:
+        st.error("No se pudo consultar el historial oficial de Supabase. Sincroniza los datos e intenta nuevamente.")
+    else:
+        render_projection_report(_projection_rows, live_general=general)
 
 elif page == "📈 Gráficos por fase":
     st.markdown('<div class="section">GRÁFICOS DE CADA FASE · FUENTE: FASES COMPLETAS</div>',unsafe_allow_html=True)

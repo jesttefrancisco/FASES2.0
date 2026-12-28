@@ -1,0 +1,31 @@
+FASES 2.0 — Actualización v59 (Informe de Proyección de Término)
+Repositorio publicado: https://github.com/jesttefrancisco/FASES2.0
+Base del parche: app.py de la v58 (2758 líneas, 119903 bytes; commit público 55cf8ad).
+
+INSTALACIÓN SIN MIGRACIÓN DE DATOS
+1. Verifica que la versión de app.py en main siga siendo la v58 de referencia.
+2. Sube a la raíz del repositorio únicamente estos tres archivos del paquete:
+     app.py                  (reemplaza el archivo actual)
+     proyeccion_termino.py   (archivo nuevo)
+     requirements.txt        (agrega reportlab para exportación PDF)
+3. Haz un commit. Streamlit Cloud detectará el cambio y reconstruirá dependencias.
+4. Entra a la aplicación con perfil Administrador o Visor y abre «Proyección de término».
+
+IMPORTANTE: No cargar, sustituir ni sincronizar archivos Excel. No ejecutar ningún SQL.
+No modificar Streamlit Secrets, usuarios ni credenciales existentes. El informe consulta
+weekly_history únicamente en lectura, sin crear o alterar tablas. Conserva la versión de
+plantilla interna v58 para que la actualización del informe no resetee el libro temporal.
+
+FUNCIONAMIENTO
+- El informe usa el último corte registrado en Comparación semanal. Los avances en vivo
+  no registrados no se proyectan hasta que el administrador registre un nuevo corte.
+- Meta inicial: 100%; ritmo reciente inicial: últimos 6 cortes oficiales.
+- Tres regresiones/escenarios: histórico, reciente y promedio de ambos ritmos diarios.
+- Días calendario redondeados hacia arriba; no se fuerza fecha en caso de ritmo no positivo.
+- Exporta PDF de informe y Excel con tablas, historial real y gráfico editable.
+- La proyección por fase no es una ruta crítica; no presupone avances lineales reales.
+
+PRUEBA LOCAL (sin Supabase)
+Con Python y las dependencias del requirements.txt: python test_proyeccion.py
+El test usa exclusivamente datos sintéticos, no porcentajes de producción.
+Se validaron cálculo, casos de datos insuficientes, duplicados y exportaciones.
