@@ -1,31 +1,35 @@
-FASES 2.0 — Actualización v59 (Informe de Proyección de Término)
+FASES 2.0 — Actualización v61 (Proyección y término programado 30-08-2027)
 Repositorio publicado: https://github.com/jesttefrancisco/FASES2.0
-Base del parche: app.py de la v58 (2758 líneas, 119903 bytes; commit público 55cf8ad).
+Base del parche: v58 publicada (commit público 55cf8ad); incluye todo el módulo v60.
 
 INSTALACIÓN SIN MIGRACIÓN DE DATOS
-1. Verifica que la versión de app.py en main siga siendo la v58 de referencia.
-2. Sube a la raíz del repositorio únicamente estos tres archivos del paquete:
-     app.py                  (reemplaza el archivo actual)
-     proyeccion_termino.py   (archivo nuevo)
-     requirements.txt        (agrega reportlab para exportación PDF)
-3. Haz un commit. Streamlit Cloud detectará el cambio y reconstruirá dependencias.
-4. Entra a la aplicación con perfil Administrador o Visor y abre «Proyección de término».
+1. Verifica que app.py en main sea la v58 de referencia o las versiones v59/v60 entregadas anteriormente.
+2. Sube a la raíz del repositorio únicamente estos cuatro archivos:
+   app.py, proyeccion_termino.py, avance_programado.py, requirements.txt.
+3. Haz un commit. Streamlit Cloud reconstruirá las dependencias.
+4. Entra como Administrador o Visor y abre «Proyección de término».
 
-IMPORTANTE: No cargar, sustituir ni sincronizar archivos Excel. No ejecutar ningún SQL.
-No modificar Streamlit Secrets, usuarios ni credenciales existentes. El informe consulta
-weekly_history únicamente en lectura, sin crear o alterar tablas. Conserva la versión de
-plantilla interna v58 para que la actualización del informe no resetee el libro temporal.
+No sustituir los Excel, ejecutar SQL ni modificar Streamlit Secrets. El informe lee
+weekly_history y usa directamente GANTT_PLAN y GANTT_FINISH_OVERRIDES; no escribe en Supabase. La única modificación del programa es el término oficial de Fase 4, piso 9, el 30-08-2027.
+Se mantiene APP_VERSION=v58 por compatibilidad de la plantilla y REPORT_VERSION=v61.
 
-FUNCIONAMIENTO
-- El informe usa el último corte registrado en Comparación semanal. Los avances en vivo
-  no registrados no se proyectan hasta que el administrador registre un nuevo corte.
-- Meta inicial: 100%; ritmo reciente inicial: últimos 6 cortes oficiales.
-- Tres regresiones/escenarios: histórico, reciente y promedio de ambos ritmos diarios.
-- Días calendario redondeados hacia arriba; no se fuerza fecha en caso de ritmo no positivo.
-- Exporta PDF de informe y Excel con tablas, historial real y gráfico editable.
-- La proyección por fase no es una ruta crítica; no presupone avances lineales reales.
+CONTENIDO
+- Informe v59 completo (histórico, reciente y base; evolución real; exportación PDF/Excel).
+- Curva ideal calculada a partir de GANTT_PLAN para las cuatro fases y sus pisos.
+- Comparación real / ideal a la fecha del último corte oficial, con brechas en pp y estado.
+- Fecha de término programado de cada fase y ritmo semanal requerido para completar el 100%.
+- Metas acumuladas semanales y mensuales; no se reprograman automáticamente las fechas.
+- La curva ideal asume pesos iguales por fase y por piso dentro de cada fase, así como
+  avance uniforme de lunes a viernes (no excluye feriados). Si cambia GANTT_PLAN, se recalcula.
+- Fin programado actual en app.py: 30-08-2027. Si se elige una meta parcial en el modelo
+  de tendencia, la curva programada permanece al 100% por ser el alcance completo.
 
-PRUEBA LOCAL (sin Supabase)
-Con Python y las dependencias del requirements.txt: python test_proyeccion.py
-El test usa exclusivamente datos sintéticos, no porcentajes de producción.
-Se validaron cálculo, casos de datos insuficientes, duplicados y exportaciones.
+VALIDACIÓN
+python test_proyeccion.py
+python test_avance_programado.py
+Los tests no necesitan Supabase. Se verificó el plan de 36 tareas y los porcentajes de corte
+proporcionados (22-12-2026). Los puntos anteriores en la prueba de exportación son sintéticos;
+la versión de producción, cuando se publique, consulta el historial oficial completo.
+
+La Carta Gantt, ruta crítica y el informe consumen las mismas fechas resueltas.
+Las pruebas verifican las 36 tareas, con 35 inalteradas, y el 100% ideal al 30-08-2027.
