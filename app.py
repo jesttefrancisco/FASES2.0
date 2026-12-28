@@ -531,7 +531,7 @@ div[data-testid="stDataFrame"] {font-size:12px;}
 """, unsafe_allow_html=True)
 
 APP_VERSION = "v58"  # Versión de plantilla: no reiniciar la sesión por un informe nuevo.
-REPORT_VERSION = "v61"
+REPORT_VERSION = "v60"
 
 # Al cambiar de versión, reemplazar cualquier copia temporal antigua por
 # la plantilla depurada incluida en esta versión. Los avances reales se
@@ -977,7 +977,7 @@ def style_percent_df(df, percent_columns=None):
 
 # Programación oficial Gantt – Alternativa 2.
 # Orden fijo: Fase 1 Piso 1-9, Fase 2 Piso 1-9, Fase 3 Piso 1-9 y Fase 4 Piso 1-9.
-# Cada piso termina el último día hábil del mes, salvo el término oficial explicitado.
+# Cada piso termina el último día hábil del mismo mes en que inicia.
 GANTT_PLAN = {
     # Fase 1 confirmada desde julio de 2026, un piso por mes.
     "FASE1": [(f"Piso {i}", f"{y:04d}-{m:02d}-01") for i,(y,m) in enumerate([
@@ -995,9 +995,6 @@ GANTT_PLAN = {
     ], start=1)],
 }
 
-# Fecha de término oficial confirmada: excepción única para Fase 4, piso 9.
-GANTT_FINISH_OVERRIDES = {("FASE4", "Piso 9"): "2027-08-30"}
-
 def _last_business_day_same_month(start):
     """Último lunes-viernes del mes de `start`."""
     start = pd.Timestamp(start).normalize()
@@ -1010,7 +1007,7 @@ def build_gantt_df(path, phases, review_date=None):
     """Construye la Gantt mensual y calcula atraso dinámico.
 
     Alternativa 2:
-    - Cada piso termina el último día hábil del mes, salvo fecha oficial explícita.
+    - Cada piso termina el último día hábil del mismo mes en que inicia.
     - Orden fijo por fase y piso.
     - 100% completado: 0 días de atraso.
     - Incompleto después del término planificado: atraso en días calendario.
@@ -1024,9 +1021,6 @@ def build_gantt_df(path, phases, review_date=None):
     else:
         review_date = pd.Timestamp(review_date).normalize()
 
-    # Fuente única de fechas compartida por Gantt, ruta crítica e informe.
-    from avance_programado import make_plan
-    resolved = make_plan(GANTT_PLAN, GANTT_FINISH_OVERRIDES)
     rows=[]
     for ph in phases:
         pf = phase_by_floor(path, ph)
@@ -1037,12 +1031,11 @@ def build_gantt_df(path, phases, review_date=None):
                     floor_progress[int(float(rr["Piso"]))] = float(rr["Avance (%)"])
                 except Exception:
                     pass
-        for task in resolved[ph.lower()]:
-            floor_name = task["floor"]
+        for floor_name, start_txt in GANTT_PLAN[ph]:
             piso_num = int(floor_name.split()[-1])
-            start = pd.Timestamp(task["start"])
-            finish = pd.Timestamp(task["finish"])
-            business_days = len(task["days"])
+            start = pd.to_datetime(start_txt).normalize()
+            finish = _last_business_day_same_month(start)
+            business_days = len(pd.bdate_range(start=start, end=finish))
             progress = round(floor_progress.get(piso_num,0.0),1)
             delay_days = 0 if progress >= 100 else max(0, int((review_date - finish).days))
             if progress >= 100:
@@ -2129,7 +2122,7 @@ elif page == "📅 Proyección de término":
     if not db_ready() or _projection_error:
         st.error("No se pudo consultar el historial oficial de Supabase. Sincroniza los datos e intenta nuevamente.")
     else:
-        render_projection_report(_projection_rows, live_general=general, gantt_plan=GANTT_PLAN, gantt_finish_overrides=GANTT_FINISH_OVERRIDES)
+        render_projection_report(_projection_rows, live_general=general, gantt_plan=GANTT_PLAN)
 
 elif page == "📈 Gráficos por fase":
     st.markdown('<div class="section">GRÁFICOS DE CADA FASE · FUENTE: FASES COMPLETAS</div>',unsafe_allow_html=True)
@@ -2467,7 +2460,7 @@ elif page == "📅 Avance semanal":
 
 elif page == "📅 Carta Gantt":
     st.markdown('<div class="section">CARTA GANTT · PROGRAMA OFICIAL SAN FRANCISCO 211</div>', unsafe_allow_html=True)
-    st.caption("Alternativa 2: cierre mensual por piso, excepto el término oficial de Fase 4 · Piso 9 el 30-08-2027. El progreso se actualiza desde la base online.")
+    st.caption("Alternativa 2: cada piso termina el último día hábil del mismo mes en que inicia. El progreso se actualiza desde la base online.")
 
     cg1, cg2 = st.columns([2,1])
     with cg1:

@@ -10,7 +10,7 @@ from statistics import mean
 
 PHASES=('fase1','fase2','fase3','fase4')
 KEYS=('general',)+PHASES
-PLAN_NOTE=('Avance ideal calculado desde las fechas oficiales de la Carta Gantt: cuatro fases con igual peso, '
+PLAN_NOTE=('Avance ideal calculado desde las fechas de la Carta Gantt: cuatro fases con igual peso, '
            'pisos con igual peso dentro de cada fase y avance lineal por día lunes a viernes (sin descontar feriados). '
            'La línea ideal siempre llega al 100%, aunque se seleccione una meta parcial para las tendencias.')
 
@@ -21,10 +21,8 @@ def last_business_day(d):
     return end
 
 
-def make_plan(gantt, finish_overrides=None):
+def make_plan(gantt):
     schedule={}
-    overrides=finish_overrides or {}
-    used=set()
     for k in PHASES:
         tasks=gantt.get(k.upper(),[])
         if not tasks:raise ValueError(f'No hay fechas programadas para {k}.')
@@ -32,16 +30,10 @@ def make_plan(gantt, finish_overrides=None):
         periods=[]
         for floor,start_txt in tasks:
             start=date.fromisoformat(str(start_txt)[:10]);end=last_business_day(start)
-            key=(k.upper(),floor)
-            if key in overrides:
-                end=date.fromisoformat(str(overrides[key])[:10]);used.add(key)
-                if end<start or (end.year,end.month)!=(start.year,start.month) or end.weekday()>4:
-                    raise ValueError(f'Fecha de término oficial inválida para {k} {floor}.')
             workdays=tuple(start+timedelta(days=i) for i in range((end-start).days+1) if (start+timedelta(days=i)).weekday()<5)
             if not workdays:raise ValueError(f'Sin jornadas programadas para {k} {floor}.')
             periods.append({'floor':floor,'start':start,'finish':end,'days':workdays})
         schedule[k]=periods
-    if set(overrides)-used:raise ValueError("Existen fechas oficiales para tareas no programadas.")
     return schedule
 
 
@@ -59,7 +51,7 @@ def milestones(schedule):
 def _month_dates(start, finish):
     cur=start.replace(day=1)
     while cur<=finish:
-        yield min(last_business_day(cur),finish)
+        yield last_business_day(cur)
         cur=(cur.replace(day=28)+timedelta(days=4)).replace(day=1)
 
 

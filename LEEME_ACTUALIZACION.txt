@@ -1,27 +1,27 @@
-FASES 2.0 — Actualización v61 (Proyección y término programado 30-08-2027)
+FASES 2.0 — Actualización v60 (Proyección de Término + Avance Ideal)
 Repositorio publicado: https://github.com/jesttefrancisco/FASES2.0
-Base del parche: v58 publicada (commit público 55cf8ad); incluye todo el módulo v60.
+Base del parche: v58 publicada (commit público 55cf8ad); incluye todo el módulo v59.
 
 INSTALACIÓN SIN MIGRACIÓN DE DATOS
-1. Verifica que app.py en main sea la v58 de referencia o las versiones v59/v60 entregadas anteriormente.
+1. Verifica que app.py en main sea la v58 de referencia o la v59 entregada anteriormente.
 2. Sube a la raíz del repositorio únicamente estos cuatro archivos:
    app.py, proyeccion_termino.py, avance_programado.py, requirements.txt.
 3. Haz un commit. Streamlit Cloud reconstruirá las dependencias.
 4. Entra como Administrador o Visor y abre «Proyección de término».
 
 No sustituir los Excel, ejecutar SQL ni modificar Streamlit Secrets. El informe lee
-weekly_history y usa directamente GANTT_PLAN y GANTT_FINISH_OVERRIDES; no escribe en Supabase. La única modificación del programa es el término oficial de Fase 4, piso 9, el 30-08-2027.
-Se mantiene APP_VERSION=v58 por compatibilidad de la plantilla y REPORT_VERSION=v61.
+weekly_history y usa directamente GANTT_PLAN; no escribe en Supabase ni cambia la Carta Gantt.
+Se mantiene APP_VERSION=v58 por compatibilidad de la plantilla y REPORT_VERSION=v60.
 
 CONTENIDO
 - Informe v59 completo (histórico, reciente y base; evolución real; exportación PDF/Excel).
 - Curva ideal calculada a partir de GANTT_PLAN para las cuatro fases y sus pisos.
 - Comparación real / ideal a la fecha del último corte oficial, con brechas en pp y estado.
-- Fecha de término programado de cada fase y ritmo semanal requerido para completar el 100%.
+- Último día hábil de cada fase y ritmo semanal requerido para completar el 100%.
 - Metas acumuladas semanales y mensuales; no se reprograman automáticamente las fechas.
 - La curva ideal asume pesos iguales por fase y por piso dentro de cada fase, así como
   avance uniforme de lunes a viernes (no excluye feriados). Si cambia GANTT_PLAN, se recalcula.
-- Fin programado actual en app.py: 30-08-2027. Si se elige una meta parcial en el modelo
+- Fin programado actual en app.py: 31-08-2027. Si se elige una meta parcial en el modelo
   de tendencia, la curva programada permanece al 100% por ser el alcance completo.
 
 VALIDACIÓN
@@ -30,6 +30,3 @@ python test_avance_programado.py
 Los tests no necesitan Supabase. Se verificó el plan de 36 tareas y los porcentajes de corte
 proporcionados (22-12-2026). Los puntos anteriores en la prueba de exportación son sintéticos;
 la versión de producción, cuando se publique, consulta el historial oficial completo.
-
-La Carta Gantt, ruta crítica y el informe consumen las mismas fechas resueltas.
-Las pruebas verifican las 36 tareas, con 35 inalteradas, y el 100% ideal al 30-08-2027.

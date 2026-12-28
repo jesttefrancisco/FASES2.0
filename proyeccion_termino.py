@@ -85,7 +85,7 @@ def predict(cut, current, goal, rate):
     return out
 
 
-def calculate_report(rows, goal=100., recent=6, gantt_plan=None, gantt_finish_overrides=None):
+def calculate_report(rows, goal=100., recent=6, gantt_plan=None):
     if not 0 < goal <= 100: raise ValueError('Meta fuera de 0–100%.')
     if recent<2: raise ValueError('Se necesitan al menos 2 cortes recientes.')
     hist,quality=clean_history(rows)
@@ -97,7 +97,7 @@ def calculate_report(rows, goal=100., recent=6, gantt_plan=None, gantt_finish_ov
         result[key]={name:predict(cut,last[key],goal,rate) for name,rate in [('historico',a),('reciente',b),('base',base)]}
     return {'history':hist,'quality':quality,'first':hist[0]['date'],'cut':cut,'elapsed':(cut-hist[0]['date']).days,
             'last':last,'goal':goal,'recent':recent,'effective':len(tail),'metrics':result,
-            'plan':planned_summary(make_plan(gantt_plan,gantt_finish_overrides),cut,last) if gantt_plan is not None else None}
+            'plan':planned_summary(make_plan(gantt_plan),cut,last) if gantt_plan is not None else None}
 
 
 def fmt_pct(v, digits=1): return '—' if v is None else f'{v:.{digits}f}%'.replace('.',',')
@@ -214,7 +214,7 @@ def build_pdf(r):
         story += [PageBreak(),Paragraph('Avance ideal según programación',title),
                   Paragraph(f'Fecha de corte: {fmt_date(r["cut"])} · Avance real: {fmt_pct(pc["real"])} · Ideal al corte: {fmt_pct(pc["ideal"])} · Brecha: {fmt_gap(pc["gap"])} · Término programado: {fmt_date(plan["finish"])}',body),
                   Paragraph('Real versus programado por fase',heading),table(PLAN_HEAD,planned_rows(r),[100,90,90,105,95,110,width-590]),
-                  Paragraph('Metas acumuladas al cierre de cada mes o término oficial',heading),
+                  Paragraph('Metas de avance acumulado al último día hábil de cada mes',heading),
                   table(TARGET_HEAD,target_rows([x for x in plan['monthly'] if x['date']>=r['cut']] or plan['monthly'][-1:]),[width/6]*6),
                   Spacer(1,6),Paragraph(PLAN_NOTE,small),Paragraph('Ritmo requerido: avance restante hasta 100% / semanas calendario disponibles al término programado de cada fase o del proyecto.',small)]
     def footer(canvas,doc):
@@ -283,7 +283,7 @@ def build_excel(r):
     buf=BytesIO();wb.save(buf);return buf.getvalue()
 
 
-def render_projection_report(rows, live_general=None, gantt_plan=None, gantt_finish_overrides=None):
+def render_projection_report(rows, live_general=None, gantt_plan=None):
     import streamlit as st
     import pandas as pd
     import plotly.graph_objects as go
@@ -295,7 +295,7 @@ def render_projection_report(rows, live_general=None, gantt_plan=None, gantt_fin
     a,b=st.columns(2)
     with a:goal=st.number_input('Meta de avance (%)',min_value=1.,max_value=100.,value=100.,step=1.,key='projection_goal')
     with b:recent=st.number_input('N° de actualizaciones para ritmo reciente',min_value=2,max_value=max(100,len(hist)),value=6,step=1,key='projection_recent')
-    r=calculate_report(rows,float(goal),int(recent),gantt_plan=gantt_plan,gantt_finish_overrides=gantt_finish_overrides);base=r['metrics']['general']['base']
+    r=calculate_report(rows,float(goal),int(recent),gantt_plan=gantt_plan);base=r['metrics']['general']['base']
     st.markdown('''<style>.sfproj-kpi{background:#e8eef8;color:#1e365f;border-radius:8px;text-align:center;padding:16px 10px;min-height:120px;display:flex;flex-direction:column;justify-content:center;line-height:1.35}.sfproj-kpi b{font-size:25px;display:block;margin:8px 0}.sfproj-kpi span{font-size:12px;font-weight:700}.sfproj-kpi small{font-size:11px}.sfproj-kpi-main{background:#1e365f;color:#fff}.sfproj-scroll{overflow-x:auto}.sfproj-table{border-collapse:collapse;width:100%;font-size:13px;background:white;color:#1e365f}.sfproj-table td,.sfproj-table th{padding:8px;border-bottom:1px solid #d9e0ea;text-align:left}.sfproj-table th{background:#1e365f;color:white;position:relative}.sfproj-table tbody tr:nth-child(even){background:#eff3f9}.sfproj-table .sfproj-base{background:#d4e2f6!important;font-weight:700}</style>''',unsafe_allow_html=True)
     cards=[('AVANCE GENERAL ACTUAL',fmt_pct(r['last']['general']),'Último registro oficial'),('FECHA DE CORTE',fmt_date(r['cut']),'Última actualización registrada'),('TÉRMINO PROYECTADO (BASE)',fmt_end(base),'Promedio de ambos ritmos'),('DÍAS RESTANTES (BASE)',fmt_days(base['days']),'Desde la fecha de corte')]
     for i,(col,(label,value,sub)) in enumerate(zip(st.columns(4),cards)):
